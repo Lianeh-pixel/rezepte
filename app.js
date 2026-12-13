@@ -98,7 +98,10 @@ function catRank(c) { const n = String(c || "").trim().toLowerCase(); return n =
 // Reihenfolge nach Verzehr: Frühstück, Vorspeise, Hauptgang mit Saucen und Grundrezepten, Nachtisch, Kaffee
 const CAT_ORDER = [/^brot|brötchen|frühstück|^teig|grund|basis/, /suppe|eintopf|vorspeise|salat/, /snack|finger/, /auflauf|aufläufe|pasta|nudel/, /ragout|ragu|ragù|fleisch|fisch/, /tofu|vegan|vegetar/, /gemüse/, /haupt/, /beilage/, /sauce|soße|dip/, /dessert|nachtisch/, /kuchen|gebäck|torte/, /kekse|plätzchen|cookies/];
 // Feste Kategorien (Lias Liste, in Verzehr-Reihenfolge)
-const CATS = ["Brot & Teig", "Suppen & Eintöpfe", "Snacks & Fingerfood", "Pasta & Aufläufe", "Ragout & Ragù", "Beilagen", "Saucen", "Dessert", "Kuchen & Gebäck", "Kekse", "Draft"];
+const CATS = ["Brot & Teig", "Suppen & Eintöpfe", "Snacks", "Pasta & Aufläufe", "Ragout & Ragù", "Beilagen", "Saucen", "Dessert", "Kuchen & Gebäck", "Kekse", "Draft"];
+// Umbenannte Kategorien: alte Namen in gespeicherten Rezepten werden beim Laden auf den neuen Namen gebracht
+const CAT_RENAME = { "Snacks & Fingerfood": "Snacks" };
+function fixCats(list) { (list || []).forEach(r => { if (r && CAT_RENAME[r.category]) r.category = CAT_RENAME[r.category]; }); return list; }
 function catPos(c) { const j = CATS.indexOf(String(c || "").trim()); if (j >= 0) return j; const k = String(c || "").toLowerCase(); const i = CAT_ORDER.findIndex(re => re.test(k)); return CATS.length + (i < 0 ? CAT_ORDER.length : i); }
 function catCmp(a, b) { return catRank(a) - catRank(b) || catPos(a) - catPos(b) || String(a).localeCompare(String(b), "de"); }
 function consolidate(list) {
@@ -226,7 +229,7 @@ async function loadAll() {
     state.loadError = state.online ? "Die Rezepte konnten nicht geladen werden (" + errText(rec.error) + ")." : "Du bist offline. Du siehst den zuletzt geladenen Stand.";
     render(); return;
   }
-  state.recipes = rec.data; state.loaded = true; state.loadError = "";
+  state.recipes = fixCats(rec.data); state.loaded = true; state.loadError = "";
   if (isGuest()) { const fav = guestFavs(); state.recipes.forEach(r => r.favorite = fav.has(r.id)); }
   if (!foods.error) state.foods = foods.data;
   saveCache();
@@ -328,7 +331,7 @@ async function initAuth() {
 function setUser(u) {
   state.user = u;
   const c = lsGet(CACHE_KEY, null);
-  if (c && c.user === (u ? u.id : "gast")) { if (!state.loaded) { state.recipes = c.recipes || []; state.foods = c.foods || []; state.loaded = true; } }
+  if (c && c.user === (u ? u.id : "gast")) { if (!state.loaded) { state.recipes = fixCats(c.recipes || []); state.foods = c.foods || []; state.loaded = true; } }
   else { state.recipes = []; state.foods = []; state.loaded = false; }
 }
 function renderLogin() {

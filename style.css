@@ -797,3 +797,11 @@ body {
 }
 .d-hero.noimg { background: linear-gradient(120deg, #1B8C91, #23916A 36%, #BE425F 71%, #B58118) !important; }
 .d-hero.noimg img.std { mix-blend-mode: soft-light; opacity: .55; }
+
+/* Startseite (v91): Symbole oben und Kapitel-Zeichnungen weiß, Suchfeld milchig weiß mit weißer Schrift */
+.home .h-fav { color: #fff; }
+.home .h-menu-btn img { filter: brightness(0) invert(1); }
+.sl-mot { color: #fff; opacity: .9; }
+.home .search input { background: rgba(255,255,255,.16); color: #fff; }
+.home .search input::placeholder { color: rgba(255,255,255,.9); }
+.home .search svg { color: #fff; }
