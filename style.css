@@ -785,3 +785,14 @@ a.rlink::after { content: " ›"; text-decoration: none; display: inline-block; 
 .zero-l small { color: var(--muted); font-weight: 400; font-size: 14px; }
 .steps .zero-l li { display: block; counter-increment: none; }
 .steps .zero-l li::before { content: none; display: none; }
+
+/* Feder-Verlauf als sanfter Schimmer (v89, Lias Wahl D, etwas kräftiger) */
+body {
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(27, 140, 145, .66), transparent 62%) top / 100% 680px no-repeat,
+    radial-gradient(90% 90% at 100% 0%, rgba(190, 66, 95, .54), transparent 62%) top / 100% 680px no-repeat,
+    radial-gradient(80% 80% at 60% 0%, rgba(181, 129, 24, .32), transparent 60%) top / 100% 680px no-repeat,
+    var(--bg);
+}
+.d-hero.noimg { background: linear-gradient(120deg, #1B8C91, #23916A 36%, #BE425F 71%, #B58118) !important; }
+.d-hero.noimg img.std { mix-blend-mode: soft-light; opacity: .55; }
