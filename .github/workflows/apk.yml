@@ -1,0 +1,53 @@
+name: Android-App bauen
+on:
+  push:
+    branches: [main]
+    paths: ["native/**", "capacitor.config.json", "package.json", "package-lock.json", ".github/workflows/apk.yml"]
+  pull_request:
+    paths: ["native/**", "capacitor.config.json", "package.json", "package-lock.json", ".github/workflows/apk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: node native/build-www.js
+      - run: npx cap add android
+      - run: node native/patch-android.js
+        env: { BUILD_NUMBER: "${{ github.run_number }}" }
+      - run: npx cap sync android
+      - name: Schlüssel
+        env: { RB_KEY_PASS: "${{ secrets.KEY_PASS }}" }
+        run: |
+          if [ -z "$RB_KEY_PASS" ] || [ "${{ github.event_name }}" = "pull_request" ]; then echo "::warning::Das Geheimnis KEY_PASS fehlt – nur Probebau, keine Veröffentlichung"; echo "SIGNED=no" >> $GITHUB_ENV; exit 0; fi
+          echo "SIGNED=yes" >> $GITHUB_ENV
+          openssl enc -d -aes-256-cbc -pbkdf2 -in native/rezeptbuch.jks.enc -out android/app/rezeptbuch.jks -pass env:RB_KEY_PASS
+      - name: Bauen
+        env: { RB_KEY_PASS: "${{ secrets.KEY_PASS }}" }
+        run: cd android && if [ "$SIGNED" = yes ]; then (./gradlew assembleRelease --no-daemon || (sleep 30 && ./gradlew assembleRelease --no-daemon)); else ./gradlew assembleDebug --no-daemon; fi
+      - if: env.SIGNED != 'yes'
+        uses: actions/upload-artifact@v4
+        with: { name: rezeptbuch-probe, path: android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 3 }
+      - if: env.SIGNED == 'yes'
+        run: cp android/app/build/outputs/apk/release/app-release.apk rezeptbuch.apk
+      - if: env.SIGNED == 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          name: Rezeptbuch (Android-App)
+          body: "Neueste Android-App. Herunterladen: rezeptbuch.apk antippen."
+          files: rezeptbuch.apk
+          make_latest: true

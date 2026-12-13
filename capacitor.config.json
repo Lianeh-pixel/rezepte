@@ -1,0 +1,13 @@
+{
+  "appId": "de.lianeh.rezeptbuch",
+  "appName": "Rezeptbuch",
+  "webDir": "www",
+  "server": {
+    "url": "https://lianeh-pixel.github.io/rezepte/",
+    "allowNavigation": ["lianeh-pixel.github.io", "*.supabase.co"]
+  },
+  "android": { "backgroundColor": "#1f2b2d" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_timer", "iconColor": "#1B8C91" }
+  }
+}

@@ -5,6 +5,8 @@ const app = document.getElementById("app");
 const mqTwo = window.matchMedia("(min-width: 760px)");
 [mqTwo].forEach(m => m.addEventListener && m.addEventListener("change", () => { if (state.route && state.route.view !== "edit") render(); }));
 const CFG = window.RB_CONFIG;
+// Android-App (Capacitor-Hülle, lädt diese Seite): eingebaute Funktionen fürs Teilen, Mitteilungen usw.
+const NATIVE = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor.Plugins : null;
 const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
@@ -1458,12 +1460,13 @@ function ring() {
 }
 // ---------- Push-Mitteilungen: Supabase meldet sich, wenn der Timer abläuft (auch bei geschlossener App) ----------
 const PUSH_FN = CFG.supabaseUrl + "/functions/v1/push-timer";
-const canPush = () => !isGuest() && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const canPush = () => NATIVE ? true : !isGuest() && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 let pushEp = null, pushWhy = "", pushWarned = false;
 function b64uBytes(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); }
 const PUSH_BLOCKED = "Mitteilungen sind für das Rezeptbuch blockiert. Bitte in den Einstellungen erlauben (Android: lange auf das App-Symbol drücken → App-Info → Benachrichtigungen).";
 async function ensurePush() {
   pushWhy = "";
+  if (NATIVE) return nativeNotifyReady();
   if (isGuest()) return null;
   if (!canPush()) { pushWhy = "Dieses Gerät kann hier keine Mitteilungen anzeigen. Auf dem iPad bitte die App vom Home-Bildschirm öffnen."; return null; }
   // Erlaubnis direkt beim Tippen erfragen (Browser verlangen eine Berührung)
@@ -1484,6 +1487,11 @@ async function ensurePush() {
 async function testPush() {
   const ep = await ensurePush();
   if (!ep) { toast(pushWhy || "Mitteilungen sind hier nicht möglich.", 9000); return; }
+  if (NATIVE) {
+    try { await NATIVE.LocalNotifications.schedule({ notifications: [nativeNote(1, "Test: Timer fertig", "So meldet sich ein Timer, wenn die App zu ist.", Date.now() + 10000)] }); toast("Test-Mitteilung kommt in 10 Sekunden. Du kannst die App jetzt schließen.", 8000); }
+    catch (e) { toast("Test hat nicht geklappt: " + (e && e.message || e), 8000); }
+    return;
+  }
   const { error } = await sb.from("push_timers").insert({ id: "test-" + Date.now(), endpoint: ep, fire_at: new Date(Date.now() + 10000).toISOString(), title: "Test: Timer fertig", body: "So meldet sich ein Timer, wenn die App zu ist." });
   toast(error ? "Test hat nicht geklappt: " + error.message : "Test-Mitteilung kommt in etwa 15 Sekunden. Du kannst die App jetzt schließen.", 8000);
 }
@@ -1492,12 +1500,35 @@ async function pushTimer(t) {
     const ep = await ensurePush();
     if (!ep) { if (pushWhy && !pushWarned) { pushWarned = true; toast(pushWhy, 9000); } return; }
     const id = String(t.id);
+    if (NATIVE) {
+      const nid = noteId(t);
+      await NATIVE.LocalNotifications.cancel({ notifications: [{ id: nid }] }).catch(() => {});
+      if (t.paused || t.done || !state.timers.includes(t)) return;
+      const r = state.recipes.find(x => t.key && t.key.startsWith(x.id + ":"));
+      await NATIVE.LocalNotifications.schedule({ notifications: [nativeNote(nid, (t.name || "Timer") + " ist fertig", r ? r.title : "Dein Timer ist abgelaufen", t.end)] });
+      return;
+    }
     if (t.paused || t.done || !state.timers.includes(t)) { await sb.from("push_timers").delete().eq("id", id); return; }
     const r = state.recipes.find(x => t.key && t.key.startsWith(x.id + ":"));
     await sb.from("push_timers").upsert({ id, endpoint: ep, fire_at: new Date(t.end).toISOString(), title: (t.name || "Timer") + " ist fertig", body: r ? r.title : "Dein Timer ist abgelaufen", sent: false });
   } catch (e) {}
 }
-function closeNote(t) { try { navigator.serviceWorker.ready.then(reg => reg.getNotifications({ tag: "timer-" + t.id })).then(ns => ns.forEach(n => n.close())); } catch (e) {} }
+// Android-App: Timer klingeln über eigene Mitteilungen des Geräts (pünktlich, auch bei geschlossener App, ohne Server)
+const noteId = t => Math.floor(t.id) % 2000000000;
+function nativeNote(id, title, body, at) { return { id, title, body, channelId: "timer", smallIcon: "ic_stat_timer", iconColor: "#1B8C91", schedule: { at: new Date(at), allowWhileIdle: true } }; }
+let nativeChan = null;
+async function nativeNotifyReady() {
+  const LN = NATIVE.LocalNotifications;
+  try {
+    if (!nativeChan) nativeChan = LN.createChannel({ id: "timer", name: "Timer", description: "Wenn ein Timer abgelaufen ist", importance: 5, visibility: 1, sound: "eieruhr.wav", vibration: true });
+    await nativeChan;
+    let p = (await LN.checkPermissions()).display;
+    if (p !== "granted") { try { p = (await LN.requestPermissions()).display; } catch (e) {} }
+    if (p !== "granted") { pushWhy = PUSH_BLOCKED; return null; }
+    return "native";
+  } catch (e) { nativeChan = null; pushWhy = "Mitteilung konnte nicht eingerichtet werden: " + (e && e.message || e); return null; }
+}
+function closeNote(t) { if (NATIVE) { const n = [{ id: noteId(t) }]; NATIVE.LocalNotifications.cancel({ notifications: n }).catch(() => {}); NATIVE.LocalNotifications.removeDeliveredNotifications({ notifications: n }).catch(() => {}); return; } try { navigator.serviceWorker.ready.then(reg => reg.getNotifications({ tag: "timer-" + t.id })).then(ns => ns.forEach(n => n.close())); } catch (e) {} }
 function startTimer(sec, name, key) {
   unlockAudio();
   state.timers.push({ id: Date.now() + Math.random(), key: key || "", name: name || "", sec, end: Date.now() + sec * 1000, done: false, rang: 0 });
@@ -1540,7 +1571,7 @@ function drawTimers(force) {
 }
 
 // ---------- cooking mode ----------
-async function requestWake() { try { if ("wakeLock" in navigator) { state.wakeLock = await navigator.wakeLock.request("screen"); return true; } } catch (e) {} return false; }
+async function requestWake() { if (window.RBNative) { try { window.RBNative.keepOn(true); state.wakeLock = { released: false, release() { this.released = true; window.RBNative.keepOn(false); } }; return true; } catch (e) {} } try { if ("wakeLock" in navigator) { state.wakeLock = await navigator.wakeLock.request("screen"); return true; } } catch (e) {} return false; }
 function releaseWake() { try { state.wakeLock && state.wakeLock.release(); } catch (e) {} state.wakeLock = null; }
 // Bildschirm bleibt an, solange der Kochmodus offen ist oder ein Timer läuft
 function needAwake() { return !!state.cook || state.timers.some(t => !t.paused && !t.done); }
@@ -1587,7 +1618,7 @@ function cookTimerCards(c, st) {
     ring.innerHTML = '<circle cx="70" cy="70" r="' + R + '" class="bg"/><circle cx="70" cy="70" r="' + R + '" class="fg"' + (t && !t.done ? ' data-tring="' + key + '"' : "") + ' stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - frac)) + '"/>';
     const label = !t ? fmtClock(sec) : t.done ? "Fertig!" : fmtClock(leftOf(t, now));
     const go = () => startTimer(sec, dev || st.sec || ("Schritt " + (c.step + 1)), key);
-    const act = !t ? () => { go(); if (isGuest()) guestTimerDialog(key); } : t.done ? () => stopTimer(t.id) : () => pauseTimer(t.id);
+    const act = !t ? () => { go(); if (isGuest() && !NATIVE) guestTimerDialog(key); } : t.done ? () => stopTimer(t.id) : () => pauseTimer(t.id);
     const aria = !t ? "Timer starten" : t.done ? "Timer ausschalten" : t.paused ? "Weiter" : "Pause";
     const round = h("button", { class: "tmr-round" + (t ? t.done ? " done" : t.paused ? " paused" : " run" : ""), "aria-label": aria, onclick: act }, ring,
       h("span", { class: "tmr-left" + (label.length > 5 ? " long" : ""), "data-tkey": t && !t.done ? key : null }, label),
@@ -1600,7 +1631,7 @@ function cookTimerCards(c, st) {
         dev ? h("li", null, icon(devIcon(dev)), dev) : null,
         temp ? h("li", null, icon("thermo"), temp) : null) : null,
       // Gäste bekommen keine Push-Mitteilung: kurzer Hinweis unter dem Timer
-      isGuest() ? h("p", { class: "tmr-note" }, "Der Timer klingelt nur, solange die App geöffnet ist.") : null);
+      isGuest() && !NATIVE ? h("p", { class: "tmr-note" }, "Der Timer klingelt nur, solange die App geöffnet ist.") : null);
   });
 }
 function cookSide(c, st) {
@@ -1897,6 +1928,7 @@ async function buildPdf(recipes, book, title) {
 }
 const isMobile = () => /iPad|iPhone|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function download(blob, filename) {
+  if (NATIVE) return nativeShareFile(blob, filename);
   const a = h("a", { href: URL.createObjectURL(blob), download: filename });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
@@ -1910,6 +1942,7 @@ async function exportPdf(recipes, filename, book, title) {
   if (navigator.canShare && navigator.canShare({ files: [file] }) && isMobile()) {
     try { await navigator.share({ files: [file], title: filename }); return; } catch (e) { if (e && e.name === "AbortError") return; }
   }
+  if (NATIVE) { await download(blob, filename); return; }
   download(blob, filename);
   toast("PDF gespeichert");
 }
@@ -1917,6 +1950,7 @@ async function exportPdf(recipes, filename, book, title) {
 function sortedForPdf() { return state.recipes.filter(r => catRank(r.category) !== 2).sort((a, b) => catCmp(a.category || "Ohne Kategorie", b.category || "Ohne Kategorie") || (a.title || "").localeCompare(b.title || "", "de")); }
 async function shareApp() {
   const url = location.origin + location.pathname;
+  if (NATIVE) { try { await NATIVE.Share.share({ title: "Rezeptbuch", text: "Mein Rezeptbuch", url, dialogTitle: "Rezeptbuch teilen" }); } catch (e) {} return; }
   if (navigator.share) { try { await navigator.share({ title: "Rezeptbuch", text: "Mein Rezeptbuch", url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); toast("Link kopiert: " + url, 5000); } catch (e) { toast(url, 8000); }
 }
@@ -1937,6 +1971,14 @@ async function exportPdfEach(recipes) {
   }
   download(await makeZip(files), "Rezeptbuch PDFs.zip");
   toast(files.length + " PDFs gespeichert (ZIP-Datei)");
+}
+// Android-App: Datei im Zwischenspeicher ablegen und über das Teilen-Menü anbieten (Speichern, Drive, Drucken, Mail …)
+async function nativeShareFile(blob, filename) {
+  try {
+    const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = no; fr.readAsDataURL(blob); });
+    const r = await NATIVE.Filesystem.writeFile({ path: filename, data, directory: "CACHE" });
+    await NATIVE.Share.share({ title: filename, files: [r.uri], dialogTitle: filename });
+  } catch (e) { if (!/cancel/i.test(String(e && e.message || e))) toast("Teilen hat nicht geklappt: " + (e && e.message || e), 6000); }
 }
 // einfache ZIP-Datei ohne Kompression
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -1970,6 +2012,26 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
   // Neue Version aktiv: einmal neu laden, damit die neuen Dateien greifen
   let reloaded = false; const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded && !state.cook && state.route.view !== "edit") { reloaded = true; location.reload(); } });
+}
+// Android-App: Verlauf hinter Uhr/Akku, Zurück-Taste
+if (NATIVE) {
+  document.documentElement.classList.add("native");
+  let top = 28; try { if (window.RBNative) top = window.RBNative.top() || top; } catch (e) {}
+  document.documentElement.style.setProperty("--sat", top + "px");
+  try { NATIVE.StatusBar.setOverlaysWebView({ overlay: true }); NATIVE.StatusBar.setStyle({ style: "DARK" }); } catch (e) {}
+  try { NATIVE.App.addListener("backButton", () => {
+    const ov = document.querySelector(".dlg-ov"); if (ov) { ov.click(); return; }
+    const pe = document.querySelector(".pe .pe-top .btn:not(.primary)"); if (pe) { pe.click(); return; }
+    const pv = document.querySelector(".pv-x"); if (pv) { pv.click(); return; }
+    if (state.cook) { closeCook(); return; }
+    if (state.menuOpen) { state.menuOpen = false; render(); return; }
+    const v = state.route.view;
+    if (v === "detail" && !mqTwo.matches && state.tab === "steps") { state.tab = "ing"; render(); return; }
+    if (v === "edit") { const b = app.querySelector(".f-top .back"); if (b) { b.click(); return; } }
+    if (v !== "list") { go(""); return; }
+    if (state.favOnly) { state.favOnly = false; render(); return; }
+    NATIVE.App.exitApp();
+  }); } catch (e) {}
 }
 state.route = readHash();
 initAuth();
