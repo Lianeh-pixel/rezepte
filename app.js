@@ -114,6 +114,22 @@ function consolidate(list) {
   });
   return out;
 }
+// Zutaten nur für die Anzeige nach Menge sortieren (größte zuerst). Einheiten werden über die
+// Gramm-Tabelle vergleichbar gemacht (kg/g, l/ml, EL/TL, Prise, Stück …); ohne Menge ans Ende.
+function amountGrams(i) {
+  if (i.qty == null) return -1;
+  const rr = i.ref && findRecipe(i.ref);
+  const food = (!rr && matchFood(i.name || "", foodIndex())) || {};
+  const r = gramsFor(i, food);
+  if (r.g != null) return r.g;
+  const U = window.UNIT_GRAMS || {};
+  const u = i.unit && (U[i.unit] || U[Object.keys(U).find(k => k.toLowerCase() === String(i.unit).toLowerCase())]);
+  if (!i.unit || (u && u.piece)) return i.qty * (rr ? 500 : 50); // Stück ohne bekanntes Gewicht: grob 50 g, verlinktes Rezept 500 g
+  return i.qty; // unbekannte Einheit
+}
+function byAmount(list) {
+  return list.map((i, k) => ({ i, k, g: amountGrams(i) })).sort((a, b) => b.g - a.g || a.k - b.k).map(x => x.i);
+}
 // Gerichte aus Basics: verlinkte Rezepte als Zutat. Faktor des Basics aus Menge + Einheit
 function basicFactor(i, rr) {
   const u = norm(String(i.unit || "").trim()), q = i.qty != null ? i.qty : 1;
@@ -158,7 +174,7 @@ function stepIngredients(r, text, links) {
   return [];
 }
 function stepIngLine(r, text, f, cls, links) {
-  const list = stepIngredients(r, text, links); if (!list.length) return null;
+  const list = byAmount(stepIngredients(r, text, links)); if (!list.length) return null;
   return h("p", { class: cls }, list.map((i, k) => [k ? h("span", { class: "sep" }, " · ") : "", h("span", { class: "si" }, h("b", null, [fmtQty(i.qty != null ? i.qty * f : null), i.unit].filter(Boolean).join(" ")), (i.qty != null || i.unit ? " " : "") + i.name)]));
 }
 // Zubereitung: Abschnitte werden als Eintrag "# Name" in steps gespeichert
@@ -672,7 +688,7 @@ function renderDetail(id) {
       h("span", null, servLabel(r, now)),
       h("button", { "aria-label": "Mehr Portionen", onclick: () => { state.servings[r.id] = now + 1; render(); } }, "+")) : null;
     // eine zusammengerechnete Liste: gleiche Zutat mit gleicher Einheit wird addiert
-    const all = consolidate(r.ingredients || []);
+    const all = byAmount(consolidate(r.ingredients || []));
     const bas = basicsOf(r), basIds = new Set(bas.map(x => x.rr.id));
     const rest = bas.length ? all.filter(i => !(i.ref && basIds.has(i.ref))) : all;
     const groups = rest.length ? [{ title: bas.length ? "Außerdem" : "", items: rest }] : [];
@@ -684,7 +700,7 @@ function renderDetail(id) {
         h("button", { class: "bas-h", "aria-expanded": open ? "true" : "false", onclick: () => { state.openBas[key] = !open; render(); } },
           icon("link"), h("span", { class: "bas-n" }, i.name || rr.title), h("span", { class: "bas-q" }, q), h("span", { class: "bas-c", "aria-hidden": "true" }, "›")),
         open ? h("div", { class: "bas-sub" },
-          h("ul", { class: "d-ing" }, consolidate(rr.ingredients || []).map(x => h("li", null,
+          h("ul", { class: "d-ing" }, byAmount(consolidate(rr.ingredients || [])).map(x => h("li", null,
             h("span", { class: "qty" }, [fmtQty(x.qty != null ? x.qty * bf : null), x.unit].filter(Boolean).join(" ")), ingName(x)))),
           h("a", { class: "bas-go", href: "#rezept-" + rr.id, onclick: e => { e.preventDefault(); openRecipe(rr.id); } }, "Rezept öffnen ›")) : null);
     })) : null;
