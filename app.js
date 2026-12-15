@@ -758,7 +758,7 @@ function foodIndex() {
     builtinIndex = [];
     (window.NUTRITION_TABLE || []).forEach(row => {
       const [names, kcal, protein, carbs, sugar, fat, fiber, salt, ex] = row;
-      const food = { kcal, protein, carbs, sugar, fat, fiber, salt, p: ex.p, d: ex.d, pk: ex.pk, label: names.split("|")[0] };
+      const food = { kcal, protein, carbs, sugar, fat, fiber, salt, p: ex.p, d: ex.d, pk: ex.pk, b: ex.b, label: names.split("|")[0] };
       names.split("|").forEach(n => builtinIndex.push({ key: norm(n), food }));
     });
   }
@@ -790,6 +790,7 @@ function gramsFor(i, food) {
   }
   const u = U[i.unit] || U[Object.keys(U).find(k => k.toLowerCase() === i.unit.toLowerCase())];
   if (!u) return { g: null, note: "Einheit unbekannt" };
+  if (u.bund && food.b) return { g: i.qty * food.b };
   if (u.g != null) return { g: i.qty * u.g };
   if (u.ml != null) return { g: i.qty * u.ml * (food.d || 1) };
   if (u.piece) return food.p ? { g: i.qty * food.p } : u.fallback ? { g: i.qty * u.fallback } : { g: null, note: "Stückgewicht fehlt" };
