@@ -1,7 +1,7 @@
 /* Eingebaute Nährwerttabelle: Durchschnittswerte pro 100 g (essbarer Anteil),
    gerundet nach gängigen Nährwerttabellen. Schätzwerte, keine Laborwerte.
    Spalten: Namen (mit | getrennt), kcal, Eiweiß, Kohlenhydrate, davon Zucker, Fett, Ballaststoffe, Salz, Extras
-   Extras: p = Gewicht eines Stücks in g, d = Dichte g/ml (für ml, EL, TL), pk = Gewicht einer Packung/Dose in g */
+   Extras: p = Gewicht eines Stücks in g, d = Dichte g/ml (für ml, EL, TL), pk = Gewicht einer Packung/Dose in g, b = Gewicht eines Bunds in g */
 window.NUTRITION_TABLE = [
   // Mehl, Getreide, Teigwaren
   ["weizenmehl|mehl|mehl type 405|type 405|type 550|dinkelmehl|type 630", 340, 10, 71, 0.5, 1, 4, 0, { d: 0.55 }],
@@ -36,6 +36,7 @@ window.NUTRITION_TABLE = [
   ["honig", 305, 0.4, 76, 75, 0, 0, 0, { d: 1.4 }],
   ["ahornsirup", 260, 0, 67, 60, 0.1, 0, 0, { d: 1.33 }],
   ["agavendicksaft|agavensirup", 310, 0, 76, 68, 0.5, 0, 0, { d: 1.35 }],
+  ["zuckerrübensirup|rübensirup|goldsaft|rübenkraut", 305, 2.3, 70, 66, 0.5, 4.5, 0, { d: 1.4 }], // Grafschafter Goldsaft
   ["backpulver", 120, 0, 30, 0, 0, 0, 25, { pk: 15, p: 15, d: 0.9 }],
   ["natron", 0, 0, 0, 0, 0, 0, 60, { d: 1 }],
   ["hefe|frischhefe|trockenhefe", 100, 12, 6, 0, 1.5, 7, 0.1, { p: 42, pk: 42 }],
@@ -44,6 +45,8 @@ window.NUTRITION_TABLE = [
   ["zartbitterschokolade|bitterschokolade|kuvertüre|zartbitter", 540, 7, 47, 42, 33, 9, 0, { pk: 100 }],
   ["vollmilchschokolade|schokolade", 535, 7.5, 57, 55, 31, 2, 0.2, { pk: 100 }],
   ["schokotropfen|schokostreusel", 500, 5, 60, 55, 26, 5, 0, {}],
+  ["chocolate chunks|choco chunks|schoko chunks|schokochunks|schokodrops|schokosplitter", 517, 6.3, 53, 48, 29, 0, 0, { pk: 100 }], // Ruf Chocolate Chunks Zartbitter
+  ["kuchenglasur|schokoglasur|schokoladenglasur", 589, 2.8, 48, 47, 42, 4, 0.1, { pk: 150 }], // Dr. Oetker Kuchenglasur dunkel
   ["marmelade|konfitüre|fruchtaufstrich", 250, 0.4, 60, 58, 0.1, 1, 0, { d: 1.3 }],
   ["nuss-nougat-creme|nutella", 540, 6, 57, 56, 31, 3, 0.1, { d: 1.2 }],
 
@@ -88,6 +91,7 @@ window.NUTRITION_TABLE = [
   ["rinderhack|hackfleisch rind", 220, 20, 0, 0, 15.5, 0, 0.2, {}],
   ["hackfleisch|gemischtes hack|hack", 255, 18.5, 0, 0, 20, 0, 0.2, {}],
   ["rindfleisch|rinderfilet|rumpsteak|steak|rindergulasch|gulasch|roastbeef|tafelspitz|rinderbraten", 150, 21, 0, 0, 7, 0, 0.15, {}],
+  ["beinscheibe|beinscheiben|rinderbeinscheibe|beinscheiben vom rind", 112, 21, 0, 0, 3, 0, 0.15, { p: 400 }],
   ["schweinefilet|schweinelende|schnitzel|schweineschnitzel", 115, 22, 0, 0, 2.5, 0, 0.15, { p: 150 }],
   ["schweinebauch|bauchfleisch", 330, 15, 0, 0, 30, 0, 0.2, {}],
   ["schweinefleisch|schweinenacken|schweinebraten|kotelett", 200, 19, 0, 0, 14, 0, 0.15, {}],
@@ -126,6 +130,7 @@ window.NUTRITION_TABLE = [
   ["knoblauchzehe|knoblauchzehen|knoblauch", 145, 6, 28, 1, 0.1, 2, 0, { p: 4 }],
   ["karotten|karotte|möhren|möhre|mohrrüben|rüebli", 36, 1, 6, 5, 0.2, 3, 0.1, { p: 80 }],
   ["paprika|paprikaschote|paprikaschoten", 30, 1, 5, 4.5, 0.3, 3.5, 0, { p: 160 }],
+  ["suppengrün|suppengemüse", 25, 1.4, 4.2, 2.5, 0.2, 2.9, 0.1, { b: 400 }], // Durchschnitt (BLS), 1 Bund ≈ 400 g
   ["tomaten|tomate|cocktailtomaten|kirschtomaten|rispentomaten|strauchtomaten", 20, 1, 3, 2.6, 0.2, 1.2, 0, { p: 100 }],
   ["passierte tomaten|tomatenpassata|passata", 30, 1.4, 4.5, 4, 0.2, 1.3, 0.3, { d: 1.05, pk: 500 }],
   ["gehackte tomaten|stückige tomaten|tomaten aus der dose|dosentomaten|geschälte tomaten", 22, 1.2, 3.5, 3, 0.2, 1.2, 0.2, { pk: 400 }],
@@ -203,6 +208,7 @@ window.NUTRITION_TABLE = [
   ["salz|meersalz|jodsalz|fleur de sel", 0, 0, 0, 0, 0, 0, 100, { d: 1.2 }],
   ["pfeffer|schwarzer pfeffer|cayennepfeffer", 250, 10, 40, 0.6, 3.3, 25, 0, { d: 0.5 }],
   ["paprikapulver|edelsüß|rosenscharf|geräuchertes paprikapulver", 290, 14, 18, 10, 13, 35, 0.2, { d: 0.45 }],
+  ["paprikamark", 83, 3.6, 13, 10, 1.8, 2, 2.3, { d: 1.1 }], // Hengstenberg
   ["zimt|kreuzkümmel|kurkuma|curry|currypulver|muskat|muskatnuss|koriander gemahlen|garam masala|ras el hanout|nelken|kardamom|piment|chiliflocken|chilipulver|ingwerpulver|knoblauchpulver|zwiebelpulver|gewürz|gewürze", 300, 11, 40, 3, 10, 30, 0.1, { d: 0.5 }],
   ["oregano|thymian|rosmarin|majoran|basilikum getrocknet|kräuter der provence|italienische kräuter|lorbeerblatt|lorbeerblätter|bohnenkraut|getrocknete kräuter", 270, 9, 30, 4, 4, 40, 0.1, { d: 0.25, p: 0.2 }],
   ["petersilie|schnittlauch|basilikum|koriander|dill|minze|kerbel|estragon|frische kräuter|kräuter|salbei|bärlauch", 40, 3, 4, 1, 0.6, 3, 0.1, { p: 30 }],
@@ -219,6 +225,7 @@ window.NUTRITION_TABLE = [
   ["currypaste|rote currypaste|grüne currypaste", 120, 3, 12, 5, 6, 5, 9, { d: 1.1 }],
   ["miso|misopaste", 200, 12, 26, 6, 6, 5, 12, { d: 1.15 }],
   ["gemüsebrühe|hühnerbrühe|rinderbrühe|fleischbrühe|brühe|fond|gemüsefond|kalbsfond|fischfond", 4, 0.2, 0.3, 0.2, 0.2, 0, 0.9, { d: 1 }],
+  ["teriyaki|terijaki|teriyakisauce|teriyaki-sauce", 176, 1.7, 42, 38, 0.1, 0, 4.9, { d: 1.15 }], // Fairtrade Original
   ["brühwürfel|suppenwürfel|gemüsebrühe pulver|instantbrühe", 230, 10, 20, 8, 12, 1, 55, { p: 10, d: 0.7 }],
   ["weißwein|rotwein|wein|marsala|sherry|portwein", 75, 0.1, 2.5, 1, 0, 0, 0, { d: 1 }],
   ["bier", 42, 0.4, 3, 0, 0, 0, 0, { d: 1 }],
@@ -236,7 +243,7 @@ window.UNIT_GRAMS = {
   ml: { ml: 1 }, l: { ml: 1000 }, cl: { ml: 10 }, dl: { ml: 100 },
   EL: { ml: 15 }, TL: { ml: 5 }, Tasse: { ml: 240 }, Tassen: { ml: 240 }, Schuss: { ml: 20 }, Spritzer: { ml: 2 }, Glas: { ml: 200 },
   Prise: { g: 0.4 }, Prisen: { g: 0.4 }, "Msp.": { g: 0.5 }, Msp: { g: 0.5 },
-  Handvoll: { g: 30 }, Bund: { g: 40 }, Zweig: { g: 1.5 }, Zweige: { g: 1.5 }, Blatt: { piece: 1, fallback: 1 }, Blätter: { piece: 1, fallback: 1 },
+  Handvoll: { g: 30 }, Bund: { g: 40, bund: 1 }, Zweig: { g: 1.5 }, Zweige: { g: 1.5 }, Blatt: { piece: 1, fallback: 1 }, Blätter: { piece: 1, fallback: 1 },
   Stück: { piece: 1 }, "Stk.": { piece: 1 }, Zehe: { g: 4 }, Zehen: { g: 4 }, Scheibe: { g: 25 }, Scheiben: { g: 25 },
   Würfel: { piece: 1, fallback: 10 }, cm: { g: 5 },
   Becher: { pack: 1, fallback: 200 }, Dose: { pack: 1, fallback: 400 }, Dosen: { pack: 1, fallback: 400 },
