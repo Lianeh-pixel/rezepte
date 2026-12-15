@@ -372,7 +372,7 @@ button { cursor: pointer; }
 .f-title::placeholder { color: var(--muted); }
 .meta-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .mrow { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 2px 0; }
-.mrow > span { flex: none; width: 118px; font-size: 15px; color: var(--muted); }
+.mrow > span { flex: none; width: 8em; min-width: max-content; white-space: nowrap; font-size: 15px; color: var(--muted); }
 .mrow input { flex: 1; min-width: 0; font: inherit; font-size: 17px; color: var(--fg); background: none; border: 0; padding: 12px 0; }
 .mrow input:focus { outline: none; }
 .mrow:focus-within { border-bottom-color: var(--basil); }
