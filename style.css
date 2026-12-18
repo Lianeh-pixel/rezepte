@@ -805,3 +805,6 @@ body {
 .home .search input { background: rgba(255,255,255,.16); color: #fff; }
 .home .search input::placeholder { color: rgba(255,255,255,.9); }
 .home .search svg { color: #fff; }
+
+/* Rezeptkopf reicht bis unter die Statusleiste (v96): kein flacher Streifen über dem Verlauf */
+.wrap.full { margin-top: calc(-1 * var(--sat)); }
