@@ -37,12 +37,25 @@ block_weg() {  # nur die eigenen Abschnitte entfernen (auch die der älteren Dat
 zeilenende() { [ ! -s "$1" ] || [ -z "$(tail -c1 "$1")" ] || echo >> "$1"; }
 theme_an() {  # theme_an <profil> <id>: Theme auswählen, Firefox muss geschlossen sein
   python3 - "$1" "$2" <<'PY'
-import json,os,sys
+import json,os,sys,time,uuid
 p,ziel=sys.argv[1:]; j=os.path.join(p,'extensions.json')
 try: d=json.load(open(j,encoding='utf-8'))
 except (OSError,ValueError): sys.exit(3)
 t=[a for a in d['addons'] if a.get('type')=='theme']
 z=[a for a in t if a['id']==ziel]
+if not z and ziel=='linie@lia-themes' and d.get('schemaVersion')==37:  # für dieses Profil neu: eintragen
+    n=int(time.time()*1000); f='/usr/lib64/firefox/browser/extensions/'+ziel+'.xpi'
+    z=[dict(id=ziel,syncGUID='{%s}'%uuid.uuid4(),version='1.0',type='theme',loader=None,updateURL=None,installOrigins=None,
+        manifestVersion=2,optionsURL=None,optionsType=None,optionsBrowserStyle=True,aboutURL=None,
+        defaultLocale=dict(name='Linie',description='Ruhiges Anthrazit mit feiner Farblinie',creator=None,developers=None,translators=None,contributors=None),
+        visible=True,active=False,userDisabled=True,appDisabled=False,embedderDisabled=False,installDate=n,updateDate=n,applyBackgroundUpdates=1,
+        path=f,skinnable=False,sourceURI=None,releaseNotesURI=None,softDisabled=False,foreignInstall=True,strictCompatibility=True,locales=[],
+        targetApplications=[dict(id='toolkit@mozilla.org',minVersion='140.0',maxVersion=None)],targetPlatforms=[],signedDate=None,seen=True,
+        dependencies=[],userPermissions=None,optionalPermissions=None,requestedPermissions=None,icons={},iconURL=None,
+        blocklistAttentionDismissed=False,blocklistState=0,blocklistURL=None,startupData=None,hidden=False,
+        installTelemetryInfo=dict(source='app-global',method='sideload'),recommendationState=None,
+        rootURI='jar:file://'+f+'!/',location='app-global')]
+    d['addons']+=z; t+=z
 if not z: sys.exit(3)
 if all(a.get('active') for a in z): sys.exit(0)
 for a in t:
@@ -136,10 +149,7 @@ user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("layout.css.devPixelsPerPx", "$GROESSE");
 // <<< Feinschliff (Firefox-Themes)
 JS
-    if ! theme_an "$p" "$ID"; then  # Theme ist für dieses Profil neu: einmal unsichtbar starten
-      timeout -s TERM -k 10 12 "$F/firefox" --headless --no-remote --profile "$p" about:blank >/dev/null 2>&1 </dev/null || true
-      theme_an "$p" "$ID" || echo "Bitte das Theme \"Linie\" einmal von Hand aktivieren: Menü > Erweiterungen und Themes > Themes."
-    fi
+    theme_an "$p" "$ID" || echo "Bitte das Theme \"Linie\" einmal von Hand aktivieren: Menü > Erweiterungen und Themes > Themes."
   done
   echo "Fertig: Theme Linie, Feinschliff und Größe $GROESSE."
 fi
